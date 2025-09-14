@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Dress Mart Store</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+
+        h1,
+        h2 {
+            color: #333;
+        }
+
+        .section {
+            background: #fff;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 5px #ccc;
+        }
+
+        .product-card,
+        .cart-item {
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 6px;
+            background: #fafafa;
+        }
+
+        .product-card img {
+            width: 100px;
+            height: auto;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        button {
+            padding: 8px 12px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        select {
+            padding: 5px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>🛍️ Dress Mart Store</h1>
+
+    <!-- Add Product Form -->
+    <div class="section">
+        <h2>+ Add New Product</h2>
+        <input type="text" id="name" placeholder="Product Name"><br><br>
+        <input type="number" id="price" placeholder="Product Price"><br><br>
+        <input type="number" id="stock" placeholder="Stock Quantity"><br><br>
+        <input type="file" id="image"><br><br>
+        <button onclick="addProduct()">Add Product</button>
+    </div>
+
+    <!-- Product Display -->
+    <div class="section">
+        <h2>🧥 Products</h2>
+        <div id="product-list"></div>
+    </div>
+
+    <!-- Cart Display -->
+    <div class="section">
+        <h2>🛒 Cart</h2>
+        <div id="cart-list"></div>
+        <p style="display: flex; align-items: center;">
+            <strong>Total:</strong> LKR <span id="cart-total">0</span>
+            <button style="margin-left: auto; background: green;">Purchase</button>
+        </p>
+    </div>
+
+    <script>
+        let products = [];
+        let cart = [];
+
+        function addProduct() {
+            const name = document.getElementById("name").value.trim();
+            const price = parseInt(document.getElementById("price").value);
+            const stock = parseInt(document.getElementById("stock").value);
+            const imageFile = document.getElementById("image").files[0];
+
+            if (!name || isNaN(price) || isNaN(stock) || !imageFile) {
+                alert("Please fill all fields and select an image.");
+                return;
+            }
+
+            const imageURL = URL.createObjectURL(imageFile);
+            const product = {
+                id: Date.now(),
+                name,
+                price,
+                stock,
+                imageURL
+            };
+
+            products.push(product);
+            renderProducts();
+            clearForm();
+        }
+
+        function clearForm() {
+            document.getElementById("name").value = "";
+            document.getElementById("price").value = "";
+            document.getElementById("stock").value = "";
+            document.getElementById("image").value = "";
+        }
+
+        function renderProducts() {
+            const list = document.getElementById("product-list");
+            list.innerHTML = "";
+            products.forEach(p => {
+                list.innerHTML += `
+          <div class="product-card">
+            <img src="${p.imageURL}" alt="${p.name}">
+            <h3>${p.name}</h3>
+            <p>Price: LKR ${p.price}</p>
+            <p id="stock-${p.id}">Stock: ${p.stock}</p>
+            <button onclick="addToCart(${p.id})">Add to Cart</button>
+          </div>
+        `;
+            });
+        }
+
+        function addToCart(id) {
+            const product = products.find(p => p.id === id);
+            if (product.stock > 0) {
+                const cartItem = cart.find(item => item.id === id);
+                if (cartItem) {
+                    cartItem.quantity++;
+                } else {
+                    cart.push({ ...product, quantity: 1 });
+                }
+                product.stock--;
+                document.getElementById(`stock-${id}`).textContent = `Stock: ${product.stock}`;
+                updateCart();
+            } else {
+                alert("Out of stock!");
+            }
+        }
+
+        function updateCart() {
+            const list = document.getElementById("cart-list");
+            list.innerHTML = "";
+            let total = 0;
+
+            cart.forEach(item => {
+                total += item.price * item.quantity;
+
+                list.innerHTML += `
+          <div class="cart-item" id="cart-item-${item.id}">
+            <strong>${item.name}</strong> (${item.price} LKR)
+            <select onchange="changeQuantity(${item.id}, this.value)">
+              ${[...Array(item.stock + item.quantity).keys()].slice(1).map(q => `
+                <option value="${q}" ${q === item.quantity ? 'selected' : ''}>${q}</option>
+              `).join('')}
+            </select>
+            <button onclick="removeFromCart(${item.id})">Remove</button>
+          </div>
+        `;
+            });
+
+            document.getElementById("cart-total").textContent = total;
+        }
+
+        function changeQuantity(id, newQty) {
+            newQty = parseInt(newQty);
+            const item = cart.find(i => i.id === id);
+            const product = products.find(p => p.id === id);
+
+            const diff = newQty - item.quantity;
+            if (product.stock >= diff) {
+                item.quantity = newQty;
+                product.stock -= diff;
+                document.getElementById(`stock-${id}`).textContent = `Stock: ${product.stock}`;
+                updateCart();
+            } else {
+                alert("Not enough stock!");
+            }
+        }
+
+        function removeFromCart(id) {
+            const index = cart.findIndex(i => i.id === id);
+            if (index !== -1) {
+                const item = cart[index];
+                const product = products.find(p => p.id === id);
+                product.stock += item.quantity;
+                cart.splice(index, 1);
+                document.getElementById(`stock-${id}`).textContent = `Stock: ${product.stock}`;
+                updateCart();
+            }
+        }
+    </script>
+
+</body>
+
+</html>
